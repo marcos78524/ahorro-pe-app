@@ -1,0 +1,24 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: ahorro
+      POSTGRES_PASSWORD: ahorro
+      POSTGRES_DB: ahorro
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+
+  typesense:
+    image: typesense/typesense:27.1
+    command: --data-dir /data --api-key=dev-typesense-key --enable-cors
+    ports: ["8108:8108"]
+    volumes: [tsdata:/data]
+
+  pubsub:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    command: gcloud beta emulators pubsub start --project=ahorro-pe-dev --host-port=0.0.0.0:8085
+    ports: ["8085:8085"]
+
+volumes:
+  pgdata:
+  tsdata:

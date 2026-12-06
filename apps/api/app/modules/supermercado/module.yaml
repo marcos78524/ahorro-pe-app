@@ -1,0 +1,13 @@
+module: supermercado
+title: Supermercado
+retailers: [plazavea, tottus, wong, metro, makro]
+categories_root: canasta
+attributes: [marca, contenido, unidad, pack, precio_por_kg]
+monetization: [delivery, affiliate]
+delivery:
+  enabled: true
+  zones: [miraflores, surco, san-isidro]
+  min_order: 80
+  slots: true
+  fee: 9.90
+  service_fee_pct: 8
