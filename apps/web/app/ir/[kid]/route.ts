@@ -19,7 +19,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kid:
   if (target.protocol !== "https:" || !allowed) {
     return NextResponse.redirect(new URL("/", req.url));
   }
-  // TODO: publicar el clic en Pub/Sub -> BigQuery y aplicar retailer.affiliate_template
+  // TODO: guardar el clic en Postgres (métrica de afiliados) y aplicar retailer.affiliate_template
   console.log(JSON.stringify({ event: "click", kid, host }));
   return NextResponse.redirect(target, 302);
 }

@@ -10,7 +10,6 @@
 
 x-db-env: &db-env
   DATABASE_URL: postgresql://ahorro:${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD}@postgres:5432/ahorro
-  EVENTS_BACKEND: none
 
 x-ts-env: &ts-env
   TYPESENSE_HOST: typesense
@@ -84,7 +83,7 @@ services:
     profiles: [jobs]
     environment:
       <<: *db-env
-    command: ["python", "-m", "scrapers.run_job", "--all"]
+    command: ["python", "-m", "scrapers.run_job"]
     depends_on:
       postgres: { condition: service_healthy }
 

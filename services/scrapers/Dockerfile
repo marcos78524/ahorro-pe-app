@@ -1,4 +1,4 @@
-# Imagen para Cloud Run Jobs. Cada tarea (CLOUD_RUN_TASK_INDEX) procesa una tienda.
+# Tarea de extracción: recorre todas las tiendas activas de retailers.yaml y termina.
 FROM python:3.12-slim
 WORKDIR /srv
 COPY pyproject.toml .

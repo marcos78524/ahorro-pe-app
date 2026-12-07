@@ -1,3 +1,5 @@
+# Entorno de desarrollo: solo la base de datos y el buscador.
+# La API, la web y las tareas corren en tu PC (ver Makefile).
 services:
   postgres:
     image: postgis/postgis:16-3.4
@@ -13,11 +15,6 @@ services:
     command: --data-dir /data --api-key=dev-typesense-key --enable-cors
     ports: ["8108:8108"]
     volumes: [tsdata:/data]
-
-  pubsub:
-    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
-    command: gcloud beta emulators pubsub start --project=ahorro-pe-dev --host-port=0.0.0.0:8085
-    ports: ["8085:8085"]
 
 volumes:
   pgdata:

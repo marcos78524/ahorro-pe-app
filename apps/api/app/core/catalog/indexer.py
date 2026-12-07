@@ -1,6 +1,6 @@
 """Sincroniza listings activos de Postgres hacia Typesense.
 
-Ejecutar como Cloud Run Job tras cada ronda de extracción:  python -m app.core.catalog.indexer
+Se ejecuta al final de cada ronda (deploy/pipeline.sh):  python -m app.core.catalog.indexer
 """
 from app.core import search as ts
 from app.db import get_conn, pool

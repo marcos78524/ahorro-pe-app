@@ -9,7 +9,6 @@ class Settings(BaseSettings):
     typesense_port: int = 8108
     typesense_protocol: str = "http"
     typesense_api_key: str = "dev-typesense-key"
-    gcp_project: str = "ahorro-pe-dev"
     topic_pedidos: str = "pedidos"
 
 

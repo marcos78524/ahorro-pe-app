@@ -1,61 +1,62 @@
 # Ahorro PE — Comparador de precios modular para Perú
 
-Monorepo cloud nativo (Google Cloud) para un comparador de precios con módulos por vertical
-(supermercado, gas, bebés, tecnología…) y delivery en los módulos que lo activan.
+Comparador de precios con módulos por vertical (supermercado, gas, bebés, tecnología…)
+y delivery en los módulos que lo activan. Corre completo en **un solo servidor con Docker**
+(~US$10–20 al mes).
 
 ## Estructura
 
 ```
-ahorro-pe/
+ahorro-pe-app/
 ├── apps/
 │   ├── api/                 # FastAPI — monolito modular (núcleo + módulos + pedidos)
-│   │   ├── app/core/        # catálogo, búsqueda, eventos, registro de módulos
+│   │   ├── app/core/        # catálogo, búsqueda, eventos, registro de módulos, indexador
 │   │   ├── app/modules/     # un directorio por módulo con su module.yaml
-│   │   ├── app/orders/      # pedidos, franjas, despacho (módulos con delivery)
-│   │   └── migrations/      # SQL (Cloud SQL PostgreSQL + PostGIS)
-│   └── web/                 # Next.js (SSR/ISR para SEO)
+│   │   ├── app/orders/      # pedidos y delivery
+│   │   └── migrations/      # SQL (PostgreSQL + PostGIS)
+│   └── web/                 # Next.js (ISR para SEO)
 ├── services/
-│   ├── scrapers/            # Cloud Run Jobs: conectores VTEX / HTML
-│   └── normalizer/          # Worker IA: título -> JSON estructurado (Pub/Sub push)
-├── infra/terraform/         # Cloud Run, Cloud SQL, Pub/Sub, BigQuery, Scheduler
-├── .github/workflows/       # CI + despliegue a Cloud Run
-├── docs/                    # arquitectura y guía de módulos
-└── docker-compose.yml       # entorno local: Postgres+PostGIS, Typesense, Pub/Sub emulator
+│   ├── scrapers/            # extracción de precios (conector VTEX)
+│   └── normalizer/          # IA: título -> marca, tamaño, pack (por lotes)
+├── deploy/                  # Caddy, cron, pipeline, respaldos, prueba automática, datos demo
+├── docs/                    # arquitectura, módulos y guía de despliegue
+├── docker-compose.yml       # desarrollo: Postgres + Typesense
+└── docker-compose.prod.yml  # servidor: todo el sistema
 ```
 
-## Arranque local
+## Desarrollo local
 
-Requisitos: Docker, Python 3.12, Node 20, (opcional) `gcloud` y Terraform.
+Requisitos: Docker Desktop, Python 3.12, Node 20.
 
 ```bash
 cp .env.example .env
-make up          # levanta postgres, typesense y el emulador de Pub/Sub
+make up          # Postgres + Typesense
 make migrate     # crea las tablas
 make api         # http://localhost:8000/docs
 make web         # http://localhost:3000
-make scrape RETAILER=demo   # ejecuta un conector
+make scrape RETAILER=demo
+make normalize   # IA sobre productos pendientes (máx. 50)
+make index       # Postgres -> buscador
 ```
 
 ## Despliegue
 
-- **MVP en un VPS (~US$10–20 al mes):** [docs/despliegue-vps.md](docs/despliegue-vps.md)
-- **Google Cloud (cuando haya tráfico):** `infra/terraform`
+Paso a paso (prueba en tu PC y luego en el VPS): [docs/despliegue-vps.md](docs/despliegue-vps.md)
 
 ## Flujo de datos
 
-1. **Cloud Scheduler** dispara el **Cloud Run Job** `scrapers` (una tarea por tienda).
-2. El conector guarda/actualiza `listing` y el precio actual en Postgres y publica:
-   - `precios` → suscripción directa a **BigQuery** (historial completo, datos B2B).
-   - `productos-nuevos` → **normalizer** (IA) → atributos estructurados + producto canónico.
-3. El **indexador** (en la API) sincroniza Typesense para la búsqueda.
-4. La **web** consulta la API; los módulos con delivery usan `/orders`.
+1. **cron** ejecuta `deploy/pipeline.sh` a las 5:00 y 13:00 (hora de Lima).
+2. **scrapers** guarda en Postgres el precio actual (`listing`) y el resumen del día (`price_daily`).
+3. **normalizer** pasa por la IA solo los productos nuevos o con título cambiado y los
+   enlaza a un producto canónico, para comparar el mismo producto entre tiendas.
+4. **indexer** copia los productos a Typesense para la búsqueda.
+5. La **web** consulta la API; los módulos con delivery usan `/orders`.
 
 ## Normalizador IA
 
-`services/normalizer` soporta dos proveedores vía Vertex AI (`LLM_PROVIDER=claude|gemini`).
-El modelo se configura con `LLM_MODEL`. Antes de producción ejecuta
-`services/normalizer/eval/evaluate.py` con 300–500 títulos reales etiquetados y elige
-el modelo más barato que supere tu umbral de aciertos.
+`LLM_PROVIDER=anthropic` (Claude Haiku) o `LLM_PROVIDER=gemini` (Gemini Flash-Lite).
+Antes de producción ejecuta `services/normalizer/eval/evaluate.py` con 300–500 títulos
+reales etiquetados y elige el modelo más barato que supere tu umbral de aciertos.
 
 ## Aviso legal
 

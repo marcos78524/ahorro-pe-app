@@ -119,7 +119,7 @@ nano .env.prod
 
 En `nano`, pega tu `ANTHROPIC_API_KEY`. La sacas en console.anthropic.com → *API Keys*; carga unos US$5 de crédito para empezar. Para guardar y salir: `Ctrl+O`, `Enter`, `Ctrl+X`.
 
-Si prefieres Gemini (tiene capa gratuita): pon `LLM_PROVIDER=gemini-api`, tu `GEMINI_API_KEY` de Google AI Studio y el nombre del modelo Flash-Lite en `LLM_MODEL`.
+Si prefieres Gemini (tiene capa gratuita): pon `LLM_PROVIDER=gemini`, tu `GEMINI_API_KEY` de Google AI Studio y el nombre del modelo Flash-Lite en `LLM_MODEL`.
 
 ### 5. Levanta todo
 
@@ -230,11 +230,10 @@ $DC exec -T postgres psql -U ahorro -d ahorro < apps/api/migrations/002_xxx.sql
 
 ---
 
-## Cuándo pasar a Google Cloud
+## Cuándo crecer
 
-Pasa a la infraestructura de `infra/terraform` (Cloud Run, Cloud SQL, BigQuery) cuando se cumpla alguna de estas condiciones:
-- el servidor pase de ~70% de CPU o RAM de forma sostenida;
-- necesites alta disponibilidad (que no se caiga si falla un servidor);
-- empieces a vender datos B2B y necesites BigQuery.
-
-El código es el mismo. La diferencia es `EVENTS_BACKEND=pubsub` y el normalizador en modo push.
+Un VPS de 4 GB aguanta con holgura el MVP. Cuando el servidor pase de ~70% de CPU o RAM
+de forma sostenida, el primer paso es simplemente un VPS más grande (se cambia en minutos
+desde el panel del proveedor). Más adelante se puede separar la base de datos a un servicio
+administrado o pasar a la nube; la versión para Google Cloud (Terraform, Pub/Sub, BigQuery)
+quedó guardada en el historial de git, en el commit `abf1433`.

@@ -1,13 +1,12 @@
-"""Destino de los datos extraídos: Postgres (estado actual) + eventos opcionales.
+"""Destino de los datos extraídos: Postgres.
 
-EVENTS_BACKEND=pubsub -> además publica en Pub/Sub (historial en BigQuery y normalización push).
-EVENTS_BACKEND=none   -> solo Postgres. El normalizador corre por lotes
-                         (python -m normalizer.batch) sobre los listings sin normalizar.
+- listing: precio actual de cada producto en cada tienda.
+- price_daily: mínimo/máximo/último precio por día (historial para gráficos).
+Los productos nuevos o con título cambiado quedan con normalized_at = NULL y los
+procesa después el normalizador por lotes (python -m normalizer.batch).
 """
 import hashlib
-import json
 import os
-from datetime import datetime, timezone
 
 import psycopg
 
@@ -26,8 +25,6 @@ ON CONFLICT (kid) DO UPDATE SET
   active = true, last_seen = now(),
   normalized_at = CASE WHEN listing.title_hash <> EXCLUDED.title_hash
                        THEN NULL ELSE listing.normalized_at END
-RETURNING (xmax = 0) AS inserted,
-          (listing.normalized_at IS NULL) AS needs_normalization
 """
 
 DAILY = """
@@ -44,15 +41,6 @@ class Sink:
     def __init__(self, cfg: RetailerConfig):
         self.cfg = cfg
         self.conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
-        self.pub = None
-        if os.environ.get("EVENTS_BACKEND", "pubsub") == "pubsub":
-            from google.cloud import pubsub_v1
-            self.pub = pubsub_v1.PublisherClient()
-            project = os.environ.get("GCP_PROJECT", "ahorro-pe-dev")
-            self.topic_precios = self.pub.topic_path(
-                project, os.environ.get("TOPIC_PRECIOS", "precios"))
-            self.topic_nuevos = self.pub.topic_path(
-                project, os.environ.get("TOPIC_PRODUCTOS_NUEVOS", "productos-nuevos"))
         self.conn.execute(
             """INSERT INTO retailer (id, label, platform, base_url) VALUES (%s, %s, %s, %s)
                ON CONFLICT (id) DO UPDATE SET label = EXCLUDED.label, base_url = EXCLUDED.base_url""",
@@ -64,25 +52,9 @@ class Sink:
             "module": self.cfg.module,
             "title_hash": hashlib.sha1(item.title.lower().encode()).hexdigest(),
         }
-        res = self.conn.execute(UPSERT, row).fetchone()
+        self.conn.execute(UPSERT, row)
         if item.price is not None:
             self.conn.execute(DAILY, row)
-        if self.pub is None:
-            return
-        if item.price is not None:
-            # Evento de precio -> suscripción BigQuery (tabla precios_raw)
-            self.pub.publish(self.topic_precios, json.dumps({
-                "kid": item.kid, "retailer": item.retailer_id, "price": item.price,
-                "list_price": item.list_price, "card_price": item.card_price,
-                "in_stock": item.in_stock,
-                "ts": datetime.now(timezone.utc).isoformat(),
-            }).encode())
-        if res and res[1]:
-            # Producto nuevo o aún sin normalizar -> worker de IA
-            self.pub.publish(self.topic_nuevos, json.dumps({
-                "kid": item.kid, "title": item.title, "brand": item.brand, "ean": item.ean,
-                "module": self.cfg.module,
-            }).encode())
 
     def close(self) -> None:
         self.conn.close()

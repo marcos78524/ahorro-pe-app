@@ -3,12 +3,10 @@ name = "ahorro-normalizer"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
-  "fastapi>=0.115",
-  "uvicorn[standard]>=0.30",
   "pydantic>=2.8",
   "psycopg[binary]>=3.2",
-  "anthropic[vertex]",      # Claude: API directa o Vertex AI
-  "google-genai>=1.0",      # Gemini: API directa o Vertex AI
+  "anthropic",              # Claude (API directa)
+  "google-genai>=1.0",      # Gemini (API directa)
 ]
 
 [build-system]

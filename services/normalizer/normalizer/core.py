@@ -1,22 +1,13 @@
-"""Worker de normalización: recibe mensajes de Pub/Sub (suscripción push) del tópico
-'productos-nuevos', extrae atributos con IA y enlaza el listing a un producto canónico.
-
-Respuesta 2xx = mensaje confirmado. Respuesta 5xx = Pub/Sub reintenta (con backoff).
+"""Normalización de un listing: extrae atributos del título con IA (o desde la caché
+por title_hash) y lo enlaza a un producto canónico. La usa normalizer/batch.py.
 """
-import base64
-import json
-import logging
 import os
 
 import psycopg
-from fastapi import FastAPI, HTTPException, Request
 from psycopg.rows import dict_row
 
-from normalizer.llm import NormalizationRefused, extract
+from normalizer.llm import extract
 from normalizer.schema import ProductAttrs, per_unit_price
-
-log = logging.getLogger("normalizer")
-app = FastAPI(title="normalizer")
 
 
 def _conn():
@@ -75,25 +66,3 @@ def normalize(msg: dict) -> dict:
                WHERE kid = %s""",
             (product_id, attrs.brand, ppu, listing["kid"]))
     return {"kid": msg["kid"], "product_id": product_id}
-
-
-@app.post("/pubsub")
-async def pubsub_push(request: Request):
-    envelope = await request.json()
-    try:
-        msg = json.loads(base64.b64decode(envelope["message"]["data"]))
-    except (KeyError, ValueError):
-        return {"skipped": "mensaje inválido"}  # 2xx: no reintentar basura
-    try:
-        return normalize(msg)
-    except NormalizationRefused:
-        log.warning("rechazado, a revisión manual: %s", msg.get("kid"))
-        return {"review": msg.get("kid")}
-    except Exception as exc:  # 5xx -> Pub/Sub reintenta
-        log.exception("error normalizando %s", msg.get("kid"))
-        raise HTTPException(500, str(exc)) from exc
-
-
-@app.get("/health")
-def health():
-    return {"ok": True}

@@ -1,4 +1,4 @@
-"""Normalización por lotes (modo VPS, sin Pub/Sub).
+"""Normalización por lotes. La ejecuta deploy/pipeline.sh después de cada extracción.
 
 Procesa los listings que aún no tienen normalized_at, del más reciente al más antiguo.
 Uso:  python -m normalizer.batch --limit 500
@@ -10,7 +10,7 @@ import argparse
 import logging
 
 from normalizer.llm import NormalizationRefused
-from normalizer.main import _conn, normalize
+from normalizer.core import _conn, normalize
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("normalizer.batch")

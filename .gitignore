@@ -4,8 +4,6 @@ __pycache__/
 .venv/
 node_modules/
 .next/
-.terraform/
-*.tfstate*
 .pytest_cache/
 .env.prod
 backups/

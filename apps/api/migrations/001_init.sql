@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS listing (
 CREATE INDEX IF NOT EXISTS listing_product_idx ON listing(product_id);
 CREATE INDEX IF NOT EXISTS listing_title_trgm ON listing USING gin (title gin_trgm_ops);
 
--- Agregado diario para los gráficos (el historial completo vive en BigQuery)
+-- Historial diario de precios (mínimo, máximo y último del día) para los gráficos
 CREATE TABLE IF NOT EXISTS price_daily (
   kid        text NOT NULL REFERENCES listing(kid),
   day        date NOT NULL,
