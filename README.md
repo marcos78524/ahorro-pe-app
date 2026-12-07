@@ -36,6 +36,11 @@ make web         # http://localhost:3000
 make scrape RETAILER=demo   # ejecuta un conector
 ```
 
+## Despliegue
+
+- **MVP en un VPS (~US$10–20 al mes):** [docs/despliegue-vps.md](docs/despliegue-vps.md)
+- **Google Cloud (cuando haya tráfico):** `infra/terraform`
+
 ## Flujo de datos
 
 1. **Cloud Scheduler** dispara el **Cloud Run Job** `scrapers` (una tarea por tienda).

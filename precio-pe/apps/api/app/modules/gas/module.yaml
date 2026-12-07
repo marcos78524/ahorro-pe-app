@@ -1,0 +1,13 @@
+module: gas
+title: Balon de gas
+retailers: []            # distribuidores aliados (marketplace)
+categories_root: glp
+attributes: [marca, kg, tipo_valvula]
+monetization: [marketplace, delivery]
+delivery:
+  enabled: true
+  zones: [lima-metropolitana]
+  min_order: 0
+  slots: false
+  fee: 0
+  service_fee_pct: 10

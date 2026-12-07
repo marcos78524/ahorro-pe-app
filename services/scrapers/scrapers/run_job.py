@@ -45,7 +45,21 @@ def run(cfg: RetailerConfig) -> int:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--retailer", help="id de la tienda (modo local, ignora 'enabled')")
+    ap.add_argument("--all", action="store_true",
+                    help="extrae todas las tiendas activas, una tras otra (modo VPS/cron)")
     args = ap.parse_args()
+
+    if args.all:
+        failed = []
+        for cfg in load_retailers():
+            try:
+                run(cfg)
+            except Exception:  # una tienda caída no detiene a las demás
+                log.exception("falló la tienda %s", cfg.id)
+                failed.append(cfg.id)
+        if failed:
+            raise SystemExit(f"tiendas con error: {', '.join(failed)}")
+        return
 
     if args.retailer:
         cfg = next(c for c in load_retailers(include_disabled=True) if c.id == args.retailer)

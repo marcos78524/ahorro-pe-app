@@ -1,0 +1,4 @@
+# Instala con:  crontab deploy/crontab   (ajusta la ruta si clonaste en otro lugar)
+# Las horas son las del servidor: setup-vps.sh lo deja en hora de Lima (America/Lima).
+0 5,13 * * *  /opt/ahorro-pe-app/deploy/pipeline.sh >> /opt/ahorro-pe-app/backups/pipeline.log 2>&1
+30 3 * * *    /opt/ahorro-pe-app/deploy/backup.sh   >> /opt/ahorro-pe-app/backups/backup.log 2>&1

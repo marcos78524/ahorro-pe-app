@@ -1,0 +1,6 @@
+module: tecnologia
+title: Tecnologia
+retailers: [falabella, ripley, oechsle, hiraoka, coolbox]
+categories_root: tecnologia
+attributes: [marca, modelo, almacenamiento_gb, pulgadas]
+monetization: [affiliate]

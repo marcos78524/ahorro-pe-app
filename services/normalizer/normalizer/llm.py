@@ -1,35 +1,41 @@
-"""Proveedores de IA para normalizar títulos. Ambos corren sobre Vertex AI (facturación GCP).
+"""Proveedores de IA para normalizar títulos.
 
-LLM_PROVIDER=claude  -> Claude en Vertex AI (AnthropicVertex)
-LLM_PROVIDER=gemini  -> Gemini en Vertex AI (google-genai)
-LLM_MODEL            -> modelo a usar; elige con services/normalizer/eval/evaluate.py
+LLM_PROVIDER:
+  anthropic     -> API directa de Anthropic (ANTHROPIC_API_KEY). Recomendado en VPS.
+  gemini-api    -> API directa de Gemini (GEMINI_API_KEY). Tiene capa gratuita.
+  claude        -> Claude en Vertex AI (facturación GCP).
+  gemini        -> Gemini en Vertex AI (facturación GCP).
+LLM_MODEL       -> modelo a usar; compara calidad con services/normalizer/eval/evaluate.py
 """
 import os
 from functools import lru_cache
 
 from normalizer.schema import SYSTEM_PROMPT, ProductAttrs
 
+PROVIDER = os.environ.get("LLM_PROVIDER", "anthropic")
+MODEL = os.environ.get("LLM_MODEL", "claude-haiku-5-5")
+FALLBACK_MODEL = os.environ.get("LLM_FALLBACK_MODEL", "claude-opus-4-8")
 PROJECT = os.environ.get("GCP_PROJECT", "ahorro-pe-dev")
 REGION = os.environ.get("VERTEX_REGION", "global")
-PROVIDER = os.environ.get("LLM_PROVIDER", "claude")
-MODEL = os.environ.get("LLM_MODEL", "claude-opus-5-5")
-FALLBACK_MODEL = os.environ.get("LLM_FALLBACK_MODEL", "claude-opus-4-8")
 
 
 class NormalizationRefused(Exception):
     """El modelo declinó la solicitud; el producto queda para revisión manual."""
 
 
-# ---------- Claude (Vertex AI) ----------
+# ---------- Claude (API directa o Vertex AI) ----------
 @lru_cache
 def _claude():
-    from anthropic import AnthropicVertex
-    return AnthropicVertex(project_id=PROJECT, region=REGION)
+    if PROVIDER == "claude":
+        from anthropic import AnthropicVertex
+        return AnthropicVertex(project_id=PROJECT, region=REGION)
+    from anthropic import Anthropic
+    return Anthropic()  # lee ANTHROPIC_API_KEY
 
 
 def _claude_extract(title: str) -> ProductAttrs:
-    # Si el modelo principal declina (stop_reason == "refusal"), se reintenta una vez
-    # con LLM_FALLBACK_MODEL. En Vertex no hay fallback del lado del servidor.
+    # Si el modelo declina (stop_reason == "refusal"), se reintenta una vez con
+    # LLM_FALLBACK_MODEL. Claude Haiku no tiene fallback del lado del servidor.
     for model in dict.fromkeys([MODEL, FALLBACK_MODEL]):
         response = _claude().messages.parse(
             model=model,
@@ -43,11 +49,13 @@ def _claude_extract(title: str) -> ProductAttrs:
     raise NormalizationRefused(title)
 
 
-# ---------- Gemini (Vertex AI) ----------
+# ---------- Gemini (API directa o Vertex AI) ----------
 @lru_cache
 def _gemini():
     from google import genai
-    return genai.Client(vertexai=True, project=PROJECT, location=REGION)
+    if PROVIDER == "gemini":
+        return genai.Client(vertexai=True, project=PROJECT, location=REGION)
+    return genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 
 
 def _gemini_extract(title: str) -> ProductAttrs:
@@ -67,4 +75,6 @@ def _gemini_extract(title: str) -> ProductAttrs:
 
 
 def extract(title: str) -> ProductAttrs:
-    return _gemini_extract(title) if PROVIDER == "gemini" else _claude_extract(title)
+    if PROVIDER in ("gemini", "gemini-api"):
+        return _gemini_extract(title)
+    return _claude_extract(title)

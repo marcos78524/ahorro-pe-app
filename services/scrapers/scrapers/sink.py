@@ -1,11 +1,15 @@
-"""Destino de los datos extraídos: Postgres (estado actual) + Pub/Sub (historial y normalización)."""
+"""Destino de los datos extraídos: Postgres (estado actual) + eventos opcionales.
+
+EVENTS_BACKEND=pubsub -> además publica en Pub/Sub (historial en BigQuery y normalización push).
+EVENTS_BACKEND=none   -> solo Postgres. El normalizador corre por lotes
+                         (python -m normalizer.batch) sobre los listings sin normalizar.
+"""
 import hashlib
 import json
 import os
 from datetime import datetime, timezone
 
 import psycopg
-from google.cloud import pubsub_v1
 
 from scrapers.base import RetailerConfig, ScrapedItem
 
@@ -40,11 +44,15 @@ class Sink:
     def __init__(self, cfg: RetailerConfig):
         self.cfg = cfg
         self.conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
-        self.pub = pubsub_v1.PublisherClient()
-        project = os.environ.get("GCP_PROJECT", "ahorro-pe-dev")
-        self.topic_precios = self.pub.topic_path(project, os.environ.get("TOPIC_PRECIOS", "precios"))
-        self.topic_nuevos = self.pub.topic_path(
-            project, os.environ.get("TOPIC_PRODUCTOS_NUEVOS", "productos-nuevos"))
+        self.pub = None
+        if os.environ.get("EVENTS_BACKEND", "pubsub") == "pubsub":
+            from google.cloud import pubsub_v1
+            self.pub = pubsub_v1.PublisherClient()
+            project = os.environ.get("GCP_PROJECT", "ahorro-pe-dev")
+            self.topic_precios = self.pub.topic_path(
+                project, os.environ.get("TOPIC_PRECIOS", "precios"))
+            self.topic_nuevos = self.pub.topic_path(
+                project, os.environ.get("TOPIC_PRODUCTOS_NUEVOS", "productos-nuevos"))
         self.conn.execute(
             """INSERT INTO retailer (id, label, platform, base_url) VALUES (%s, %s, %s, %s)
                ON CONFLICT (id) DO UPDATE SET label = EXCLUDED.label, base_url = EXCLUDED.base_url""",
@@ -59,6 +67,9 @@ class Sink:
         res = self.conn.execute(UPSERT, row).fetchone()
         if item.price is not None:
             self.conn.execute(DAILY, row)
+        if self.pub is None:
+            return
+        if item.price is not None:
             # Evento de precio -> suscripción BigQuery (tabla precios_raw)
             self.pub.publish(self.topic_precios, json.dumps({
                 "kid": item.kid, "retailer": item.retailer_id, "price": item.price,

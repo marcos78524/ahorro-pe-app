@@ -7,8 +7,8 @@ dependencies = [
   "uvicorn[standard]>=0.30",
   "pydantic>=2.8",
   "psycopg[binary]>=3.2",
-  "anthropic[vertex]",      # Claude en Vertex AI
-  "google-genai>=1.0",      # Gemini en Vertex AI
+  "anthropic[vertex]",      # Claude: API directa o Vertex AI
+  "google-genai>=1.0",      # Gemini: API directa o Vertex AI
 ]
 
 [build-system]

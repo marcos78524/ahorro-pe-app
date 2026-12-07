@@ -1,0 +1,118 @@
+# Ahorro PE en un solo servidor (VPS) — MVP de bajo costo.
+#
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+#
+# Servicios siempre encendidos: caddy (HTTPS), web, api, postgres, typesense.
+# Tareas por cron (perfil "jobs"): scrapers, normalizer, indexer -> ver deploy/pipeline.sh
+#
+# Solo Caddy expone puertos (80/443). La base de datos, el buscador y la API quedan
+# en la red interna de Docker.
+
+x-db-env: &db-env
+  DATABASE_URL: postgresql://ahorro:${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD}@postgres:5432/ahorro
+  EVENTS_BACKEND: none
+
+x-ts-env: &ts-env
+  TYPESENSE_HOST: typesense
+  TYPESENSE_PORT: "8108"
+  TYPESENSE_PROTOCOL: http
+  TYPESENSE_API_KEY: ${TYPESENSE_API_KEY:?falta TYPESENSE_API_KEY}
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:-:80}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web]
+    logging: *logging
+
+  web:
+    build: ./apps/web
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:8080
+      ALLOWED_RETAIL_HOSTS: ${ALLOWED_RETAIL_HOSTS:-}
+    depends_on: [api]
+    logging: *logging
+
+  api:
+    build: ./apps/api
+    restart: unless-stopped
+    environment:
+      <<: [*db-env, *ts-env]
+    depends_on:
+      postgres: { condition: service_healthy }
+    logging: *logging
+
+  postgres:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ahorro
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ahorro
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Se ejecuta solo la primera vez (base vacía)
+      - ./apps/api/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ahorro -d ahorro"]  # TCP: no da "listo" durante las migraciones iniciales
+      interval: 10s
+      retries: 10
+    logging: *logging
+
+  typesense:
+    image: typesense/typesense:27.1
+    restart: unless-stopped
+    command: --data-dir /data --api-key=${TYPESENSE_API_KEY}
+    volumes: [tsdata:/data]
+    logging: *logging
+
+  # ---------- Tareas (no quedan encendidas; las lanza deploy/pipeline.sh) ----------
+  scrapers:
+    build: ./services/scrapers
+    profiles: [jobs]
+    environment:
+      <<: *db-env
+    command: ["python", "-m", "scrapers.run_job", "--all"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  normalizer:
+    build: ./services/normalizer
+    profiles: [jobs]
+    environment:
+      <<: *db-env
+      LLM_PROVIDER: ${LLM_PROVIDER:-anthropic}
+      LLM_MODEL: ${LLM_MODEL:-claude-haiku-5-5}
+      LLM_FALLBACK_MODEL: ${LLM_FALLBACK_MODEL:-claude-opus-4-8}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    command: ["python", "-m", "normalizer.batch", "--limit", "${NORMALIZE_LIMIT:-500}"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  indexer:
+    build: ./apps/api
+    profiles: [jobs]
+    environment:
+      <<: [*db-env, *ts-env]
+    command: ["python", "-m", "app.core.catalog.indexer"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  tsdata:
+  caddy_data:
+  caddy_config:

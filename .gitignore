@@ -7,3 +7,5 @@ node_modules/
 .terraform/
 *.tfstate*
 .pytest_cache/
+.env.prod
+backups/

@@ -1,0 +1,5 @@
+# Los scripts corren en Linux (VPS): siempre con saltos de línea LF
+*.sh       text eol=lf
+Caddyfile  text eol=lf
+crontab    text eol=lf
+*.sql      text eol=lf
