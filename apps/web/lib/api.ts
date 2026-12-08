@@ -2,22 +2,39 @@ const API = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://lo
 
 export type ModuleInfo = { module: string; title: string; delivery: boolean };
 
-export type Hit = {
-  document: {
-    kid: string;
-    title: string;
-    brand?: string;
-    retailer: string;
-    price: number;
-    price_per_unit?: number;
-    image?: string;
-    url: string;
-  };
+export type Listing = {
+  kid: string;
+  group?: string;
+  title: string;
+  brand?: string;
+  retailer: string;
+  retailer_label?: string;
+  price: number;
+  list_price?: number;
+  price_per_unit?: number;
+  unit?: "un" | "kg" | "l";
+  image?: string;
+  url: string;
+  updated_at?: number;
 };
+
+export type Hit = { document: Listing };
+
+export type Group = { group_key: string[]; found?: number; hits: Hit[] };
 
 export type Facet = { field_name: string; counts: { value: string; count: number }[] };
 
-export type SearchResult = { found: number; hits: Hit[]; facet_counts: Facet[] };
+// found = productos (grupos); found_docs = ofertas de todas las tiendas
+export type SearchResult = {
+  found: number;
+  found_docs?: number;
+  page?: number;
+  grouped_hits?: Group[];
+  hits?: Hit[];
+  facet_counts: Facet[];
+};
+
+export const PER_PAGE = 24;
 
 // ISR: las páginas se regeneran cada 10 minutos (barato y bueno para SEO)
 const REVALIDATE = 600;
@@ -41,7 +58,30 @@ export async function searchListings(params: Record<string, string | undefined>)
   const qs = new URLSearchParams(
     Object.entries(params).filter(([, v]) => v) as [string, string][],
   );
-  return getJson<SearchResult>(`${API}/search?${qs}`, { found: 0, hits: [], facet_counts: [] });
+  return getJson<SearchResult>(`${API}/search?${qs}`, { found: 0, grouped_hits: [], facet_counts: [] });
+}
+
+export type Retailer = { id: string; label: string };
+
+export async function getRetailers(): Promise<Retailer[]> {
+  return getJson<Retailer[]>(`${API}/retailers`, []);
 }
 
 export const soles = (n: number) => `S/ ${n.toFixed(2)}`;
+
+const UNIT_LABEL = { un: "c/u", kg: "por kg", l: "por litro" } as const;
+
+/** "S/ 0.13 c/u", "S/ 25.00 por kg". Por unidad se muestran más decimales. */
+export function perUnit(price: number, unit: Listing["unit"]): string | null {
+  if (!unit) return null;
+  const value = unit === "un" && price < 1 ? `S/ ${price.toFixed(3).replace(/0$/, "")}` : soles(price);
+  return `${value} ${UNIT_LABEL[unit]}`;
+}
+
+export function timeAgo(epochSeconds: number, now = Date.now()): string {
+  const min = Math.max(0, Math.round((now / 1000 - epochSeconds) / 60));
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 48) return `hace ${h} h`;
+  return `hace ${Math.round(h / 24)} días`;
+}

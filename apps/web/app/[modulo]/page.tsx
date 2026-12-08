@@ -18,7 +18,10 @@ export default async function ModulePage({ params, searchParams }: { params: Par
   const m = (await getModules()).find((x) => x.module === modulo);
   if (!m) notFound();
 
-  const query = { q: sp.q, retailer: sp.retailer, brand: sp.brand, page: sp.page };
+  const query = {
+    q: sp.q, retailer: sp.retailer, brand: sp.brand, category: sp.category,
+    sort: sp.sort, page: sp.page,
+  };
   const result = await searchListings({ ...query, module: modulo });
   return (
     <section>

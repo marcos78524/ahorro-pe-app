@@ -7,7 +7,10 @@ export const metadata = { title: "Buscar", robots: { index: false } };
 
 export default async function SearchPage({ searchParams }: { searchParams: Search }) {
   const sp = await searchParams;
-  const query = { q: sp.q, retailer: sp.retailer, brand: sp.brand, page: sp.page };
+  const query = {
+    q: sp.q, retailer: sp.retailer, brand: sp.brand, category: sp.category,
+    sort: sp.sort, page: sp.page,
+  };
   const result = await searchListings(query);
   return (
     <section>

@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, HTTPException, Query
 
 from app.core import search as ts
@@ -21,11 +23,19 @@ def search(
     module: str | None = None,
     retailer: str | None = None,
     brand: str | None = None,
+    category: str | None = None,
     page: int = Query(1, ge=1),
+    sort: Literal["relevancia", "precio", "unidad"] = "relevancia",
 ):
     if module and module not in REGISTRY:
         raise HTTPException(404, "Módulo no existe")
-    return ts.search(q, module, {"retailer": retailer, "brand": brand}, page)
+    return ts.search(q, module, {"retailer": retailer, "brand": brand, "category": category}, page, sort)
+
+
+@router.get("/retailers")
+def list_retailers():
+    with get_conn() as conn:
+        return conn.execute("SELECT id, label FROM retailer ORDER BY label").fetchall()
 
 
 @router.get("/listings/{kid}/history")
