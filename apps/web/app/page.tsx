@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { getModules } from "@/lib/api";
 
+// Se genera al visitarla (no al compilar): al compilar la imagen la API aún no existe.
+// Los datos de la API igual quedan en caché 10 minutos (ver lib/api.ts).
+export const dynamic = "force-dynamic";
+
 export default async function Home() {
   const modules = await getModules();
   return (

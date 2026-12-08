@@ -1,24 +1,54 @@
 # Tiendas a extraer. Antes de activar una (enabled: true):
 #   1. Revisa sus términos de uso y robots.txt.
-#   2. Verifica qué plataforma usa (muchas tiendas peruanas usan VTEX) y su ruta de catálogo.
-#   3. Ajusta delay_s para no sobrecargar el sitio.
-retailers:
-  - id: demo
-    label: Tienda Demo
-    platform: vtex
-    base_url: https://example.com
-    module: supermercado
-    enabled: false
-    delay_s: 1.5
-    categories:            # rutas de categoría VTEX (ej. /abarrotes/lacteos)
-      - /abarrotes
+#   2. Verifica qué plataforma usa (VTEX: responde /api/catalog_system/pub/products/search).
+#   3. Usa delay_s >= 2: estas tiendas responden 429 si se consulta muy rápido.
+#
+# Categorías VTEX: "C:/<id>/<id>/" (filtro por id). Para encontrar los ids, busca un producto
+# de la categoría y mira el campo categoriesIds:
+#   /api/catalog_system/pub/products/search?ft=pañales&_from=0&_to=9
+#
+# robots.txt revisado el 2026-12-08: ninguno bloquea /api/catalog_system/.
 
-  # Ejemplo de plantilla (completa y verifica antes de activar):
+retailers:
+  # ---------- Módulo Bebés ----------
+  - id: plazavea
+    label: Plaza Vea
+    platform: vtex
+    base_url: https://www.plazavea.com.pe
+    module: bebes
+    enabled: true
+    delay_s: 3
+    categories:
+      - C:/1503/648/     # Pañales y Toallitas para Bebé (~750)
+      - C:/1503/24/      # Alimentación del Bebé (~3600, incluye marketplace)
+      - C:/1503/23/      # Cuidado y Aseo del Bebé (~2600, incluye marketplace)
+
+  - id: wong
+    label: Wong
+    platform: vtex
+    base_url: https://www.wong.pe
+    module: bebes
+    enabled: true
+    delay_s: 3
+    categories:
+      - C:/1000143/      # Niños y Bebés (~900)
+
+  - id: metro
+    label: Metro
+    platform: vtex
+    base_url: https://www.metro.pe
+    module: bebes
+    enabled: true
+    delay_s: 3
+    categories:
+      - C:/1000143/      # Niños y Bebés (~700)
+
+  # Plantilla:
   # - id: tienda-x
   #   label: Tienda X
   #   platform: vtex
   #   base_url: https://www.tienda-x.pe
   #   module: supermercado
   #   enabled: false
-  #   delay_s: 2
-  #   categories: [/abarrotes, /lacteos]
+  #   delay_s: 3
+  #   categories: [C:/123/]

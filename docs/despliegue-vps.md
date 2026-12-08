@@ -38,7 +38,7 @@ Copy-Item .env.prod.example .env.prod
 notepad .env.prod
 ```
 
-En `.env.prod`, pon dos claves cualquiera en `POSTGRES_PASSWORD` y `TYPESENSE_API_KEY`. Deja `DOMAIN=:80`.
+En `.env.prod`, pon dos claves cualquiera en `POSTGRES_PASSWORD` y `TYPESENSE_API_KEY`. Deja `DOMAIN=:80` y agrega `HTTP_PORT=8080` (en Windows el puerto 80 suele estar reservado).
 
 ```powershell
 docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
@@ -52,8 +52,7 @@ Get-Content deploy/demo-data.sql -Raw -Encoding UTF8 | docker compose -f docker-
 docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm indexer
 ```
 
-**Prueba:** abre http://localhost y busca "leche". Deberías ver la misma leche en las dos tiendas demo, con la más barata primero.
-La portada se actualiza cada 10 minutos (ISR). Si sale vacía, recarga en un rato o reinicia la web con `docker compose -f docker-compose.prod.yml --env-file .env.prod restart web`.
+**Prueba:** abre http://localhost:8080 y busca "leche". Deberías ver la misma leche en las dos tiendas demo, con la más barata primero.
 
 Cuando termines, apágalo:
 

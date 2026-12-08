@@ -1,6 +1,6 @@
 module: bebes
-title: Bebes
-retailers: [plazavea, tottus, inkafarma, mifarma, shopstar]
+title: Bebés
+retailers: [plazavea, wong, metro]
 categories_root: bebes
 attributes: [marca, talla, unidades, precio_por_unidad]
 monetization: [affiliate, delivery]

@@ -41,6 +41,7 @@ class Sink:
     def __init__(self, cfg: RetailerConfig):
         self.cfg = cfg
         self.conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+        self.started_at = self.conn.execute("SELECT now()").fetchone()[0]
         self.conn.execute(
             """INSERT INTO retailer (id, label, platform, base_url) VALUES (%s, %s, %s, %s)
                ON CONFLICT (id) DO UPDATE SET label = EXCLUDED.label, base_url = EXCLUDED.base_url""",
@@ -55,6 +56,14 @@ class Sink:
         self.conn.execute(UPSERT, row)
         if item.price is not None:
             self.conn.execute(DAILY, row)
+
+    def deactivate_missing(self) -> int:
+        """Marca inactivos los productos de esta tienda que no aparecieron en la ronda.
+        Llamar solo si la extracción terminó sin errores (si no, se apagarían por error)."""
+        cur = self.conn.execute(
+            "UPDATE listing SET active = false WHERE retailer_id = %s AND active AND last_seen < %s",
+            (self.cfg.id, self.started_at))
+        return cur.rowcount
 
     def close(self) -> None:
         self.conn.close()

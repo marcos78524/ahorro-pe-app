@@ -19,6 +19,7 @@ CONFIG = Path(os.environ.get("RETAILERS_FILE", Path(__file__).resolve().parent.p
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("scraper")
+logging.getLogger("httpx").setLevel(logging.WARNING)  # sin una línea por cada consulta
 
 
 def load_retailers(include_disabled: bool = False) -> list[RetailerConfig]:
@@ -35,9 +36,10 @@ def run(cfg: RetailerConfig) -> int:
         for item in connector.scrape(cfg):
             sink.write(item)
             n += 1
+        gone = sink.deactivate_missing() if n else 0
     finally:
         sink.close()
-    log.info("retailer=%s items=%d", cfg.id, n)
+    log.info("retailer=%s items=%d desactivados=%d", cfg.id, n, gone)
     return n
 
 

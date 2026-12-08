@@ -43,6 +43,8 @@ make index       # Postgres -> buscador
 
 Paso a paso (prueba en tu PC y luego en el VPS): [docs/despliegue-vps.md](docs/despliegue-vps.md)
 
+Datos reales por módulo (ejemplo Bebés: Plaza Vea, Wong, Metro): [docs/datos-reales.md](docs/datos-reales.md)
+
 ## Flujo de datos
 
 1. **cron** ejecuta `deploy/pipeline.sh` a las 5:00 y 13:00 (hora de Lima).
