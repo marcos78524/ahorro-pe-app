@@ -11,6 +11,8 @@ export type Listing = {
   retailer_label?: string;
   price: number;
   list_price?: number;
+  discount?: number;
+  module?: string;
   price_per_unit?: number;
   unit?: "un" | "kg" | "l";
   image?: string;
@@ -59,6 +61,12 @@ export async function searchListings(params: Record<string, string | undefined>)
     Object.entries(params).filter(([, v]) => v) as [string, string][],
   );
   return getJson<SearchResult>(`${API}/search?${qs}`, { found: 0, grouped_hits: [], facet_counts: [] });
+}
+
+export type Product = { group: string; offers: Listing[] };
+
+export async function getProduct(group: string): Promise<Product | null> {
+  return getJson<Product | null>(`${API}/products/${encodeURIComponent(group)}`, null);
 }
 
 export type Retailer = { id: string; label: string };

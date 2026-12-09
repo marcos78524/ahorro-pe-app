@@ -25,7 +25,8 @@ export default async function ModulePage({ params, searchParams }: { params: Par
   const result = await searchListings({ ...query, module: modulo });
   return (
     <section>
-      <h1>{m.title}</h1>
+      <nav className="crumbs" aria-label="Ruta"><a href="/">Inicio</a><span>{m.title}</span></nav>
+      <h1 className="page-title">{m.title}</h1>
       <Results result={result} basePath={`/${modulo}`} params={query} />
     </section>
   );

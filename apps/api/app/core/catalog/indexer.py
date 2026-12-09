@@ -36,6 +36,7 @@ def _doc(row: dict, group: str) -> dict:
     list_price = float(doc.pop("list_price", 0) or 0)
     if list_price > doc["price"]:
         doc["list_price"] = list_price
+        doc["discount"] = round((1 - doc["price"] / list_price) * 100)
     # Precio por unidad: el de la IA si existe; si no, el que se lee del título
     ai_unit = _AI_UNIT.get(product_unit or "")
     if "price_per_unit" in doc and ai_unit:

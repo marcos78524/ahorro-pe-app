@@ -25,11 +25,22 @@ def search(
     brand: str | None = None,
     category: str | None = None,
     page: int = Query(1, ge=1),
-    sort: Literal["relevancia", "precio", "unidad"] = "relevancia",
+    sort: Literal["relevancia", "precio", "unidad", "descuento"] = "relevancia",
+    per_page: int = Query(24, ge=1, le=48),
 ):
     if module and module not in REGISTRY:
         raise HTTPException(404, "Módulo no existe")
-    return ts.search(q, module, {"retailer": retailer, "brand": brand, "category": category}, page, sort)
+    filters = {"retailer": retailer, "brand": brand, "category": category}
+    return ts.search(q, module, filters, page, sort, per_page)
+
+
+@router.get("/products/{group}")
+def product(group: str):
+    """Ficha de producto: las ofertas de todas las tiendas, de menor a mayor precio."""
+    offers = ts.product(group)
+    if not offers:
+        raise HTTPException(404, "Producto no existe")
+    return {"group": group, "offers": offers}
 
 
 @router.get("/retailers")

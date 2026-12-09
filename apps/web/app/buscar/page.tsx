@@ -14,7 +14,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const result = await searchListings(query);
   return (
     <section>
-      <h1>Resultados para “{sp.q ?? ""}”</h1>
+      <nav className="crumbs" aria-label="Ruta"><a href="/">Inicio</a><span>Buscar</span></nav>
+      <h1 className="page-title">{sp.q?.trim() ? <>Resultados para “{sp.q}”</> : "Todos los productos"}</h1>
       <Results result={result} basePath="/buscar" params={query} />
     </section>
   );

@@ -17,6 +17,7 @@ SCHEMA = {
         {"name": "category", "type": "string", "facet": True, "optional": True},
         {"name": "price", "type": "float", "facet": True},
         {"name": "list_price", "type": "float", "index": False, "optional": True},
+        {"name": "discount", "type": "int32", "optional": True},
         {"name": "price_per_unit", "type": "float", "optional": True},
         {"name": "unit", "type": "string", "index": False, "optional": True},
         {"name": "updated_at", "type": "int64", "index": False, "optional": True},
@@ -55,6 +56,7 @@ SORTS = {
     "relevancia": "_text_match:desc,price:asc",
     "precio": "price:asc,_text_match:desc",
     "unidad": "price_per_unit(missing_values: last):asc,price:asc",
+    "descuento": "discount(missing_values: last):desc,price:asc",
 }
 
 
@@ -73,7 +75,7 @@ def search(q: str, module: str | None, filters: dict[str, str | None], page: int
         "query_by": "title,brand",
         "num_typos": 2,
         "filter_by": " && ".join(filter_by),
-        "facet_by": "retailer,brand,category",
+        "facet_by": "retailer,brand,category,module",
         "max_facet_values": 30,
         "sort_by": SORTS.get(sort, SORTS["relevancia"]),
         "group_by": "group",
@@ -81,3 +83,15 @@ def search(q: str, module: str | None, filters: dict[str, str | None], page: int
         "per_page": per_page,
         "page": page,
     })
+
+
+def product(group: str) -> list[dict]:
+    """Todas las ofertas de un producto (un grupo), de menor a mayor precio."""
+    res = client.collections[COLLECTION].documents.search({
+        "q": "*",
+        "query_by": "title",
+        "filter_by": f"group:={_quote(group)}",
+        "sort_by": "price:asc",
+        "per_page": 100,
+    })
+    return [h["document"] for h in res["hits"]]
