@@ -34,6 +34,8 @@ export type SearchResult = {
   grouped_hits?: Group[];
   hits?: Hit[];
   facet_counts: Facet[];
+  /** Precio mínimo y máximo sin el filtro de precio (límites del slider). */
+  price_range?: { min: number; max: number } | null;
 };
 
 export const PER_PAGE = 24;

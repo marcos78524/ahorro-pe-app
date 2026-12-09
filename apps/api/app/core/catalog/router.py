@@ -25,13 +25,15 @@ def search(
     brand: str | None = None,
     category: str | None = None,
     page: int = Query(1, ge=1),
-    sort: Literal["relevancia", "precio", "unidad", "descuento"] = "relevancia",
+    sort: Literal["relevancia", "precio", "precio_desc", "descuento", "unidad"] = "relevancia",
     per_page: int = Query(24, ge=1, le=48),
+    price_min: float | None = Query(None, ge=0),
+    price_max: float | None = Query(None, ge=0),
 ):
     if module and module not in REGISTRY:
         raise HTTPException(404, "Módulo no existe")
     filters = {"retailer": retailer, "brand": brand, "category": category}
-    return ts.search(q, module, filters, page, sort, per_page)
+    return ts.search(q, module, filters, page, sort, per_page, price_min, price_max)
 
 
 @router.get("/products/{group}")

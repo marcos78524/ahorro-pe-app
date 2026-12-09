@@ -11,3 +11,41 @@ delivery:
   slots: true
   fee: 9.90
   service_fee_pct: 8
+
+# Categorías del módulo. Se asignan por palabras del título (sin tildes ni mayúsculas),
+# en este orden: gana la primera que coincide. Lo que no coincide va a "Otros".
+categories:
+  - name: Muebles y cambiadores
+    keywords: [cambiador, cambiadores, cambia panales, cambiapanales, comoda, cuna, cunas, corral, silla de comer, silla para comer, periquera]
+  - name: Lactancia
+    keywords: [extractor, lactancia, recolector, calostro, bolsas para leche, sacaleche, pezonera, cooler, conservador de leche]
+  - name: Toallitas húmedas
+    keywords: [toallitas, toallas humedas, panitos, panos humedos, wipes]
+  - name: Pañales
+    keywords: [panal, panales]
+  - name: Fórmulas y leches
+    keywords: [formula, lactea, leche]
+  - name: Biberones y tetinas
+    keywords: [biberon, biberones, tetina, tetinas, esterilizador, mamadera]
+  - name: Loncheras y tápers
+    keywords: [lonchera, loncheras, taper, tapers, termo comida, termo de comida, bento, porta comida, contenedor, contenedores, sanguchera, porta snack]
+  - name: Tomatodos y vasos
+    keywords: [tomatodo, tomatodos, vaso, vasos, vasito, vasitos, botella, botellas, sippy, tumbler, termo, canitas, sorbete, sorbetes]
+  - name: Platos y cubiertos
+    keywords: [plato, platos, multiplatos, bowl, bowls, cubiertos, cuchara, cucharas, tenedor, vajilla, set infantil, individuales, set eco, set bebe]
+  - name: Baberos
+    keywords: [babero, baberos, babitas]
+  - name: Compotas y snacks
+    keywords: [compota, compotas, papilla, pure, pouch, galleta, galletas, snack, snacks, puff, cereal, colado, crunchie, crunchies, mini maria, gerber]
+  - name: Baño e higiene
+    keywords: [shampoo, jabon, locion, crema, colonia, acondicionador, talco, aceite, banera, tina, bacin, orinal, cortaunas, manicure, cepillo, hamaca para banera, soporte de bano, termometro, esponja, vaselina, hisopos, acido borico, pasta dental, set de bano, alcohol, gel, cortauna, aspirador nasal, desenredante, set de cuidado, kit de cuidado, humectante, balde, cepillos, oxido de zinc, inodoro, peine, hidratante]
+  - name: Chupones y mordedores
+    keywords: [chupon, chupete, mordedor, mordedores]
+  - name: Paseo y viaje
+    keywords: [coche, cochecito, portabebe, portabebes, mochila, panalera, silla de auto, andador, cangurera]
+  - name: Juguetes
+    keywords: [juguete, juguetes, peluche, set de juego, animalitos, sonajero, didactico, figura, figuras, kids n play, rompecabezas, munecos, muneca, mascota, musical, xilofono, guitarra, playset, sorpresa, mini set, smashers, bloques, pelota]
+  - name: Seguridad
+    keywords: [cerradura, cerraduras, protector de enchufe, protectores, esquineros, baranda, puerta de seguridad, monitor]
+  - name: Ropa y textiles
+    keywords: [manta, muselina, body, pijama, medias, toalla, almohada, cobija, frazada, sabana, gorro]

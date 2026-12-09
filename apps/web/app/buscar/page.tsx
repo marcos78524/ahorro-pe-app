@@ -9,7 +9,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const sp = await searchParams;
   const query = {
     q: sp.q, retailer: sp.retailer, brand: sp.brand, category: sp.category,
-    sort: sp.sort, page: sp.page,
+    sort: sp.sort, page: sp.page, price_min: sp.price_min, price_max: sp.price_max,
   };
   const result = await searchListings(query);
   return (

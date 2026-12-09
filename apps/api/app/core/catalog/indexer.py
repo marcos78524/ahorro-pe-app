@@ -5,7 +5,9 @@ Se ejecuta al final de cada ronda (deploy/pipeline.sh):  python -m app.core.cata
 import json
 
 from app.core import search as ts
+from app.core.catalog.categories import Classifier
 from app.core.catalog.units import assign_groups, unit_price
+from app.core.modules import load_configs
 from app.db import get_conn, pool
 
 SQL = """
@@ -24,7 +26,7 @@ WHERE l.active AND l.in_stock AND l.current_price IS NOT NULL
 _AI_UNIT = {"g": "kg", "kg": "kg", "ml": "l", "l": "l", "un": "un"}
 
 
-def _doc(row: dict, group: str) -> dict:
+def _doc(row: dict, group: str, classify: Classifier) -> dict:
     skip = {"product_id", "ean", "product_unit"}
     doc = {k: v for k, v in row.items() if v is not None and k not in skip}
     doc["id"] = row["kid"]
@@ -32,6 +34,9 @@ def _doc(row: dict, group: str) -> dict:
     product_unit = row["product_unit"]
     if doc.get("brand"):
         doc["brand"] = doc["brand"].strip().upper()  # "Huggies" y "HUGGIES" = una sola marca
+    # Categoría por reglas del módulo (si el módulo las define)
+    if category := classify(row["module"], row["title"]):
+        doc["category"] = category
     doc["price"] = float(doc["price"])
     list_price = float(doc.pop("list_price", 0) or 0)
     if list_price > doc["price"]:
@@ -58,9 +63,10 @@ def run(batch: int = 1000) -> tuple[int, int]:
     with get_conn() as conn:
         rows = conn.execute(SQL).fetchall()
     groups = assign_groups(rows)
+    classify = Classifier(load_configs())
     for i in range(0, len(rows), batch):
         chunk = rows[i:i + batch]
-        docs.import_([_doc(r, groups[r["kid"]]) for r in chunk], {"action": "upsert"})
+        docs.import_([_doc(r, groups[r["kid"]], classify) for r in chunk], {"action": "upsert"})
     valid = {r["kid"] for r in rows}
     indexed = {json.loads(line)["kid"]
                for line in docs.export({"include_fields": "kid"}).splitlines() if line}

@@ -18,6 +18,11 @@ class DeliveryConfig(BaseModel):
     service_fee_pct: float = 0
 
 
+class CategoryRule(BaseModel):
+    name: str
+    keywords: list[str]
+
+
 class ModuleConfig(BaseModel):
     module: str
     title: str
@@ -26,15 +31,27 @@ class ModuleConfig(BaseModel):
     attributes: list[str] = []
     monetization: list[str] = ["affiliate"]
     delivery: DeliveryConfig = DeliveryConfig()
+    categories: list[CategoryRule] = []
 
 
 REGISTRY: dict[str, ModuleConfig] = {}
 
 
-def load_modules(app: FastAPI) -> None:
-    for cfg_file in sorted(MODULES_DIR.glob("*/module.yaml")):
-        cfg = ModuleConfig(**yaml.safe_load(cfg_file.read_text(encoding="utf-8")))
+def _read_configs() -> list[tuple[Path, ModuleConfig]]:
+    return [(f.parent, ModuleConfig(**yaml.safe_load(f.read_text(encoding="utf-8"))))
+            for f in sorted(MODULES_DIR.glob("*/module.yaml"))]
+
+
+def load_configs() -> dict[str, ModuleConfig]:
+    """Lee los module.yaml sin montar routers (lo usa también el indexador)."""
+    for _, cfg in _read_configs():
         REGISTRY[cfg.module] = cfg
-        if (cfg_file.parent / "router.py").exists():
-            mod = importlib.import_module(f"app.modules.{cfg_file.parent.name}.router")
+    return REGISTRY
+
+
+def load_modules(app: FastAPI) -> None:
+    for folder, cfg in _read_configs():
+        REGISTRY[cfg.module] = cfg
+        if (folder / "router.py").exists():
+            mod = importlib.import_module(f"app.modules.{folder.name}.router")
             app.include_router(mod.router, prefix=f"/m/{cfg.module}", tags=[cfg.module])
